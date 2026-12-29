@@ -623,16 +623,17 @@ auth.onAuthStateChanged(u=>{if(busy)return;if(u&&!u.isAnonymous)start(u);else we
 <script>
 // Partido compartido: el dueño del grupo calcula el juego y el invitado envía sus controles
 (()=>{
-let input={x:0,y:0,t:false},target=null,sub='',offs=[],sent=false,last=0,playing=false,first=null,warned=false;
+let input={x:0,y:0,t:false},target=null,sub='',offs=[],sent=false,last=0,playing=false,first=null,warned=false,vel=[],pts=0,at=0;
 const fail=e=>{if(warned)return;warned=true;alert('Error de Firebase en el partido online: '+e.message)};
 const gi=()=>extra.length?extra[0]:bot;
 const ai0=ai;window.ai=(c,lv,pal,h)=>{const N=window.NET&&NET();if(N&&N.party===N.uid&&N.other&&c===gi()){c.tb=input.t;drive(c,input.x,input.y,input.t?720:480,h);if(c.tb)emit(c);return}ai0(c,lv,pal,h)};
-const up0=update;window.update=dt=>{if(!playing)return up0(dt);if(!target)return;const k=Math.min(1,dt*15);
- [me,bot,...extra,ball].forEach((o,i)=>{const s=target[i];if(!s)return;o.x+=(s[0]-o.x)*k;o.y+=(s[1]-o.y)*k;o.ang=s[2]})};
+const up0=update;window.update=dt=>{if(!playing)return up0(dt);if(!target)return;const k=Math.min(1,dt*18),age=Math.min(.15,(performance.now()-at)/1000+.05);
+ [me,bot,...extra,ball].forEach((o,i)=>{const s=target[i];if(!s)return;const v=vel[i]||[0,0];o.x+=(s[0]+v[0]*age-o.x)*k;o.y+=(s[1]+v[1]*age-o.y)*k;o.ang=s[2]})};
 function apply(s){if(!s)return;if(!s.run){if(playing){playing=false;run=false;$('exit').hidden=$('pause').hidden=true;$('msg').textContent='Terminó el partido: '+s.a+' a '+s.b;show('opts')}return}
  if(!playing){if(first===null){first=s.ts;return}if(s.ts===first)return;playing=true;mode=s.mode;cfg={n:s.n,lv:s.lv,time:90};start(s.lv);count=0}
  [me,bot,...extra].forEach((o,i)=>{const d=s.cars[i];if(d){o.c=d[3];o.s=d[4];o.dead=d[5];o.n=d[6]}});
- target=s.cars.concat([s.ball]);time=s.time;a=s.a;b=s.b;golden=s.golden;score()}
+ const nt=s.cars.concat([s.ball]),gap=(s.ts-pts)/1000;
+ vel=nt.map((c,i)=>{const q=target&&target[i];return q&&gap>0&&gap<.5&&Math.hypot(c[0]-q[0],c[1]-q[1])<90?[(c[0]-q[0])/gap,(c[1]-q[1])/gap]:[0,0]});pts=s.ts;at=performance.now();target=nt;time=s.time;a=s.a;b=s.b;golden=s.golden;score()}
 const setupF=setup;setup=()=>{setupF();const N=window.NET&&NET();if(N&&N.party===N.uid&&N.other&&window.FRIEND){gi().n=window.FRIEND;if(!extra.length)$('rn').textContent=window.FRIEND}};
 document.addEventListener('click',e=>{const N=window.NET&&NET();if(N&&N.party&&N.party!==N.uid&&e.target.closest('#play')){e.stopPropagation();e.preventDefault();alert('Estás en un grupo: esperá a que el dueño empiece el partido y vas a entrar solo.')}},true);
 setInterval(()=>{const N=window.NET&&NET();const key=N&&N.party&&N.other?N.party+'/'+N.other:'';
