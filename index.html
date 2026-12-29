@@ -542,6 +542,7 @@ let logout=()=>alert('No hay ninguna sesión iniciada.');
 if(CONFIG.apiKey==='PEGAR'||!window.firebase){const home0=()=>view('Social',el('p','Falta configurar Firebase o no hay internet.'));fb.onclick=home0;return}
 firebase.initializeApp(CONFIG);const db=firebase.database(),r=p=>db.ref(p),get=async p=>(await r(p).get()).val();
 let me,claimed='',party=null,members={},off=[];
+window.NET=()=>({r,uid:me,party,other:Object.keys(members).find(x=>x!==me)});
 const mine=()=>({name:claimed,lower:claimed.toLowerCase(),color,shape,m1:R[1].m,m2:R[2].m,b1:R[1].best,b2:R[2].best});
 async function claim(n){n=n.trim().slice(0,16);const k=n.toLowerCase();if(!/^[a-z0-9_ñ ]{3,16}$/.test(k))return false;
  const t=await r('names/'+k).transaction(v=>v===null||v===me?me:undefined);if(!t.committed)return false;
@@ -617,6 +618,28 @@ async function start(u){me=u.uid;const old=await get('users/'+me+'/name');const 
  watch();setInterval(()=>{if(pname!==claimed){pname=claimed;document.getElementById('nm').textContent=claimed;alert('El nombre de la cuenta no se puede cambiar.')}r('users/'+me).update(mine())},5000)}
 logout=async()=>{if(!me||!confirm('¿Cerrar sesión?'))return;if(party)await leaveParty();await r('status/'+me).set({on:false,last:firebase.database.ServerValue.TIMESTAMP});await auth.signOut();location.reload()};
 auth.onAuthStateChanged(u=>{if(busy)return;if(u&&!u.isAnonymous)start(u);else welcome()});
+})();
+</script>
+<script>
+// Partido compartido: el dueño del grupo calcula el juego y el invitado envía sus controles
+(()=>{
+let input={x:0,y:0,t:false},target=null,sub='',offs=[],sent=false,last=0,playing=false;
+const gi=()=>extra.length?extra[0]:bot;
+const ai0=ai;window.ai=(c,lv,pal,h)=>{const N=window.NET&&NET();if(N&&N.party===N.uid&&N.other&&c===gi()){c.tb=input.t;drive(c,input.x,input.y,input.t?720:480,h);if(c.tb)emit(c);return}ai0(c,lv,pal,h)};
+const up0=update;window.update=dt=>{if(!playing)return up0(dt);if(!target)return;const k=Math.min(1,dt*15);
+ [me,bot,...extra,ball].forEach((o,i)=>{const s=target[i];if(!s)return;o.x+=(s[0]-o.x)*k;o.y+=(s[1]-o.y)*k;o.ang=s[2]})};
+function apply(s){if(!s)return;if(!s.run){if(playing){playing=false;run=false;$('exit').hidden=$('pause').hidden=true;$('msg').textContent='Terminó el partido: '+s.a+' a '+s.b;show('opts')}return}
+ if(!playing){if(Date.now()-s.ts>10000)return;playing=true;mode=s.mode;cfg={n:s.n,lv:s.lv,time:90};start(s.lv);count=0}
+ [me,bot,...extra].forEach((o,i)=>{const d=s.cars[i];if(d){o.c=d[3];o.s=d[4];o.dead=d[5]}});
+ target=s.cars.concat([s.ball]);time=s.time;a=s.a;b=s.b;golden=s.golden;score()}
+setInterval(()=>{const N=window.NET&&NET();const key=N&&N.party&&N.other?N.party+'/'+N.other:'';
+ if(key!==sub){sub=key;offs.forEach(f=>f());offs=[];input={x:0,y:0,t:false};sent=false;if(playing){playing=false;leave()}
+  if(key){const host=N.party===N.uid,q=N.r(host?`status/${N.other}/in`:`parties/${N.party}/game`),h=s=>{const v=s.val();if(host)input=v||{x:0,y:0,t:false};else apply(v)};q.on('value',h);offs=[()=>q.off('value',h)]}}
+ if(!key)return;
+ if(N.party!==N.uid){if(playing&&!run){playing=false}if(playing)N.r(`status/${N.uid}/in`).set({x:jx,y:jy,t:!!turbo});return}
+ const on=run&&!solo;if(!on&&!sent)return;sent=on;
+ N.r(`parties/${N.uid}/game`).set({run:on,ts:Date.now(),mode,n:extra.length/2+1|0,lv:lvl||0,time:time||0,a:a||0,b:b||0,golden:!!golden,
+  cars:on?[me,bot,...extra].map(o=>[Math.round(o.x),Math.round(o.y),+o.ang.toFixed(2),o.c,o.s||0,o.dead>0?o.dead:0]):[],ball:on?[Math.round(ball.x),Math.round(ball.y),0]:[]})},70);
 })();
 </script>
 </body>
