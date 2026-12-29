@@ -629,22 +629,37 @@ const gi=()=>extra.length?extra[0]:bot;
 const ai0=ai;window.ai=(c,lv,pal,h)=>{const N=window.NET&&NET();if(N&&N.party===N.uid&&N.other&&c===gi()){c.tb=input.t;drive(c,input.x,input.y,input.t?720:480,h);if(c.tb)emit(c);return}ai0(c,lv,pal,h)};
 const up0=update;window.update=dt=>{if(!playing)return up0(dt);if(!target)return;const k=Math.min(1,dt*18),age=Math.min(.15,(performance.now()-at)/1000+.05);
  [me,bot,...extra,ball].forEach((o,i)=>{const s=target[i];if(!s)return;const v=vel[i]||[0,0];o.x+=(s[0]+v[0]*age-o.x)*k;o.y+=(s[1]+v[1]*age-o.y)*k;o.ang=s[2]})};
-function apply(s){if(!s)return;if(!s.run){if(playing){playing=false;run=false;$('exit').hidden=$('pause').hidden=true;$('msg').textContent='Terminó el partido: '+s.a+' a '+s.b;show('opts')}return}
+function apply(s){if(!s||s.ts<=pts)return;if(!s.run){if(playing){playing=false;run=false;$('exit').hidden=$('pause').hidden=true;$('msg').textContent='Terminó el partido: '+s.a+' a '+s.b;show('opts')}return}
  if(!playing){if(first===null){first=s.ts;return}if(s.ts===first)return;playing=true;mode=s.mode;cfg={n:s.n,lv:s.lv,time:90};start(s.lv);count=0}
  [me,bot,...extra].forEach((o,i)=>{const d=s.cars[i];if(d){o.c=d[3];o.s=d[4];o.dead=d[5];o.n=d[6]}});
  const nt=s.cars.concat([s.ball]),gap=(s.ts-pts)/1000;
  vel=nt.map((c,i)=>{const q=target&&target[i];return q&&gap>0&&gap<.5&&Math.hypot(c[0]-q[0],c[1]-q[1])<90?[(c[0]-q[0])/gap,(c[1]-q[1])/gap]:[0,0]});pts=s.ts;at=performance.now();target=nt;time=s.time;a=s.a;b=s.b;golden=s.golden;score()}
 const setupF=setup;setup=()=>{setupF();const N=window.NET&&NET();if(N&&N.party===N.uid&&N.other&&window.FRIEND){gi().n=window.FRIEND;if(!extra.length)$('rn').textContent=window.FRIEND}};
 document.addEventListener('click',e=>{const N=window.NET&&NET();if(N&&N.party&&N.party!==N.uid&&e.target.closest('#play')){e.stopPropagation();e.preventDefault();alert('Estás en un grupo: esperá a que el dueño empiece el partido y vas a entrar solo.')}},true);
+// conexión directa entre los dos celus (WebRTC); Firebase queda de respaldo
+let pc=null,dc=null,offer=null,answer=null,tick=0;
+const tag=document.createElement('div');tag.style.cssText='position:fixed;left:6px;bottom:4px;z-index:99;font:11px system-ui;color:#fff;opacity:.6;pointer-events:none';document.body.append(tag);
+const abierto=()=>dc&&dc.readyState==='open';
+const corta=()=>{if(pc)pc.close();pc=dc=offer=answer=null;tag.textContent=''};
+const nueva=()=>new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
+const listo=c=>new Promise(ok=>{if(c.iceGatheringState==='complete')return ok();c.addEventListener('icegatheringstatechange',()=>{if(c.iceGatheringState==='complete')ok()});setTimeout(ok,2500)});
+const canal=(d,host)=>{dc=d;d.onmessage=e=>{const v=JSON.parse(e.data);if(host)input=v;else apply(v)}};
+async function llamar(N){const c=pc=nueva();canal(c.createDataChannel('j',{ordered:false,maxRetransmits:0}),true);await c.setLocalDescription(await c.createOffer());await listo(c);if(c!==pc)return;
+ offer={type:'offer',sdp:c.localDescription.sdp};if(!run)N.r(`parties/${N.uid}/game`).set({run:false,offer}).catch(fail)}
+async function atender(N,o){corta();const c=pc=nueva();offer=o;c.ondatachannel=e=>canal(e.channel,false);await c.setRemoteDescription(o);await c.setLocalDescription(await c.createAnswer());await listo(c);if(c!==pc)return;
+ answer={type:'answer',sdp:c.localDescription.sdp};N.r(`status/${N.uid}/in`).set({x:0,y:0,t:false,answer}).catch(fail)}
 setInterval(()=>{const N=window.NET&&NET();const key=N&&N.party&&N.other?N.party+'/'+N.other:'';
- if(key!==sub){sub=key;offs.forEach(f=>f());offs=[];input={x:0,y:0,t:false};sent=false;first=null;window.FRIEND='';if(key&&N.party===N.uid)N.r(`users/${N.other}/name`).once('value').then(v=>window.FRIEND=v.val()||'').catch(fail);
+ if(key!==sub){sub=key;corta();pts=0;offs.forEach(f=>f());offs=[];input={x:0,y:0,t:false};sent=false;first=null;window.FRIEND='';if(key&&N.party===N.uid)N.r(`users/${N.other}/name`).once('value').then(v=>window.FRIEND=v.val()||'').catch(fail);
   if(playing){playing=false;leave()}
-  if(key){const host=N.party===N.uid,q=N.r(host?`status/${N.other}/in`:`parties/${N.party}/game`),h=s=>{const v=s.val();if(host)input=v||{x:0,y:0,t:false};else apply(v)};q.on('value',h,fail);offs=[()=>q.off('value',h)]}}
+  if(key){const host=N.party===N.uid,q=N.r(host?`status/${N.other}/in`:`parties/${N.party}/game`),h=s=>{const v=s.val();if(host){if(v&&v.answer&&pc&&pc.signalingState==='have-local-offer')pc.setRemoteDescription(v.answer).catch(()=>{});if(!abierto())input=v||{x:0,y:0,t:false}}else{if(v&&v.offer&&(!offer||offer.sdp!==v.offer.sdp))atender(N,v.offer).catch(()=>{});apply(v)}};q.on('value',h,fail);offs=[()=>q.off('value',h)];if(host)llamar(N).catch(()=>{})}}
  if(!key)return;
- if(N.party!==N.uid){if(playing&&!run){playing=false}if(playing)N.r(`status/${N.uid}/in`).set({x:jx,y:jy,t:!!turbo}).catch(fail);return}
+ tick++;tag.textContent=abierto()?'⚡ Conexión directa':'☁️ Conexión por Firebase';
+ if(N.party!==N.uid){if(playing&&!run){playing=false}if(playing){const m={x:jx,y:jy,t:!!turbo};if(abierto())dc.send(JSON.stringify(m));else if(tick&1)N.r(`status/${N.uid}/in`).set(answer?{...m,answer}:m).catch(fail)}return}
  const on=run&&!solo;if(!on&&!sent)return;sent=on;
- N.r(`parties/${N.uid}/game`).set({run:on,ts:Date.now(),mode,n:extra.length/2+1|0,lv:lvl||0,time:time||0,a:a||0,b:b||0,golden:!!golden,
-  cars:on?[me,bot,...extra].map(o=>[Math.round(o.x),Math.round(o.y),+o.ang.toFixed(2),o.c,o.s||0,o.dead>0?o.dead:0,o.n||'']):[],ball:on?[Math.round(ball.x),Math.round(ball.y),0]:[]}).catch(fail)},70);
+ const estado={run:on,ts:Date.now(),mode,n:extra.length/2+1|0,lv:lvl||0,time:time||0,a:a||0,b:b||0,golden:!!golden,
+  cars:on?[me,bot,...extra].map(o=>[Math.round(o.x),Math.round(o.y),+o.ang.toFixed(2),o.c,o.s||0,o.dead>0?o.dead:0,o.n||'']):[],ball:on?[Math.round(ball.x),Math.round(ball.y),0]:[]};
+ if(abierto()){dc.send(JSON.stringify(estado));if(on)return}else if(on&&!(tick&1))return;
+ N.r(`parties/${N.uid}/game`).set(offer?{...estado,offer}:estado).catch(fail)},33);
 })();
 </script>
 </body>
