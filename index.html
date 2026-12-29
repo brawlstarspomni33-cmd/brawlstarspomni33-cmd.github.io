@@ -427,6 +427,7 @@ const nombre=m=>{const k=tier(m);if(k===21)return'Leyenda Supersónica';const d=
 let R={};try{R=JSON.parse(localStorage.getItem('nxrank'))||{}}catch(e){}
 for(const k of[1,2])R[k]=R[k]||{m:INICIO,n:0,best:0};
 const guardar=()=>{try{localStorage.setItem('nxrank',JSON.stringify(R))}catch(e){}};
+window.RK={R,MIN,nombre};
 let playing=0,cambio=null;
 const box=document.createElement('div');box.id='comp';box.className='scr';box.hidden=true;$('pick1').parentNode.append(box);
 const el=(t,x)=>{const e=document.createElement(t);e.textContent=x;e.style.whiteSpace='pre-line';return e};
@@ -521,6 +522,7 @@ $('items').replaceChildren(bar,grid)};
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 (()=>{
+const {R,MIN,nombre}=window.RK;
 // PEGÁ ACÁ la configuración de tu proyecto de Firebase
 const CONFIG={apiKey:"AIzaSyCHlzRdrgZa8YhCojf_pFLslNGodNXzqXA",authDomain:"nx-turbo-gol.firebaseapp.com",databaseURL:"https://nx-turbo-gol-default-rtdb.firebaseio.com",projectId:"nx-turbo-gol",appId:"1:152177803704:web:2e223b6d420d9560fd8f4d"};
 const el=(t,x,f)=>{const e=document.createElement(t);if(x!=null)e.textContent=x;if(f)e.onclick=f;return e};
@@ -609,8 +611,8 @@ function form(create){const n=el('input'),p=el('input'),msg=el('p');n.placeholde
    enter(name)}
   catch(e){busy=false;ok.disabled=false;msg.textContent=e.code==='auth/email-already-in-use'?'Ese nombre ya existe. Elegí otro.':e.code==='auth/operation-not-allowed'?'Falta activar Correo/contraseña en Firebase.':e.code==='auth/network-request-failed'?'Sin conexión.':'Nombre o contraseña incorrectos.'}});
  soc.replaceChildren(el('h3',create?'Crear cuenta nueva':'Iniciar sesión'),n,el('br'),p,el('br'),ok,msg,el('button','Atrás',welcome))}
-async function start(u){me=u.uid;const old=await get('users/'+me+'/name');if(!old){await auth.signOut();return}
- claimed=old;pname=old;await claim(old);soc.hidden=true;
+async function start(u){me=u.uid;const old=await get('users/'+me+'/name');const name=old||pname;claimed=old||'';if(!await claim(name)){await auth.signOut();return}
+ pname=claimed;soc.hidden=true;
  r('.info/connected').on('value',s=>{if(!s.val())return;const st=r('status/'+me);st.onDisconnect().set({on:false,last:firebase.database.ServerValue.TIMESTAMP});st.set({on:true,last:firebase.database.ServerValue.TIMESTAMP})});
  watch();setInterval(()=>{if(pname!==claimed){pname=claimed;document.getElementById('nm').textContent=claimed;alert('El nombre de la cuenta no se puede cambiar.')}r('users/'+me).update(mine())},5000)}
 logout=async()=>{if(!me||!confirm('¿Cerrar sesión?'))return;if(party)await leaveParty();await r('status/'+me).set({on:false,last:firebase.database.ServerValue.TIMESTAMP});await auth.signOut();location.reload()};
