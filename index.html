@@ -199,7 +199,7 @@ g.drawImage(field(M),0,0);
 if(me){if(!rep)trail.forEach(drawTrail);
 g.globalAlpha=1;if(!solo)[m,o,...(rep?[]:extra)].forEach(c=>{if(c.dead>0)return;g.strokeStyle=c.team?'#22c55e':'#ef4444';g.lineWidth=3;g.beginPath();g.arc(c.x,c.y,27,0,7);g.stroke()});glow(m.c,12);drawCar(m);if(!solo){glow(o.c,12);drawCar(o)}
 extra.forEach((c,i)=>{const r=rep&&rep.i>=0&&rep.f[Math.min(rep.f.length-1,rep.i|0)];drawCar(r?{...c,x:r[8+i*3],y:r[9+i*3],ang:r[10+i*3]}:c)});
-if(extra.length&&!(m.dead>0&&!rep)){g.fillStyle='#fff';g.font='700 12px system-ui';g.textAlign='center';g.fillText('Tú',m.x,m.y-24)}if(!(rep&&(rep.i<0||rep.i>=rep.f.length-1))){glow('#fff',18);g.beginPath();g.arc(q.x,q.y,q.r,0,7);g.fillStyle='#fff';g.fill();glow('#000',0);g.strokeStyle='#334155';g.lineWidth=2;g.stroke();g.fillStyle='#334155';g.beginPath();g.arc(q.x,q.y,5,0,7);g.fill()}
+if((extra.length||window.INV)&&!(m.dead>0&&!rep)){g.fillStyle='#fff';g.font='700 12px system-ui';g.textAlign='center';const yo=window.INV?(rep?null:extra[0]||bot):m;if(yo)g.fillText('Tú',yo.x,yo.y-24)}if(!(rep&&(rep.i<0||rep.i>=rep.f.length-1))){glow('#fff',18);g.beginPath();g.arc(q.x,q.y,q.r,0,7);g.fillStyle='#fff';g.fill();glow('#000',0);g.strokeStyle='#334155';g.lineWidth=2;g.stroke();g.fillStyle='#334155';g.beginPath();g.arc(q.x,q.y,5,0,7);g.fill()}
 glow('#000',0);if(boomT<.8){g.globalAlpha=1-boomT/.8;g.strokeStyle='#fff';g.lineWidth=10*(1-boomT);g.beginPath();g.arc(boomX,boomY,boomT*420,0,7);g.stroke()}
 fx.forEach(p=>{g.globalAlpha=Math.min(1,p.l*2);g.fillStyle=p.c;g.beginPath();g.arc(p.x,p.y,2+p.l*4,0,7);g.fill()});g.globalAlpha=1}
 g.restore();glow('#000',0);if(!me)return;g.textAlign='center';
@@ -627,14 +627,17 @@ let input={x:0,y:0,t:false},target=null,sub='',offs=[],sent=false,last=0,playing
 const fail=e=>{if(warned)return;warned=true;alert('Error de Firebase en el partido online: '+e.message)};
 const gi=()=>extra.length?extra[0]:bot;
 const ai0=ai;window.ai=(c,lv,pal,h)=>{const N=window.NET&&NET();if(N&&N.party===N.uid&&N.other&&c===gi()){c.tb=input.t;drive(c,input.x,input.y,input.t?720:480,h);if(c.tb)emit(c);return}ai0(c,lv,pal,h)};
-const up0=update;window.update=dt=>{if(!playing)return up0(dt);if(!target)return;const k=Math.min(1,dt*18),age=Math.min(.15,(performance.now()-at)/1000+.05);
+const up0=update;window.update=dt=>{if(!playing)return up0(dt);if(!target)return;
+ if(rep){rep.i+=dt*30;if(rep.i<rep.f.length+40)return;rep=null;rec=[]}
+ rec.push([me.x,me.y,me.ang,bot.x,bot.y,bot.ang,ball.x,ball.y,...extra.flatMap(c=>[c.x,c.y,c.ang])]);if(rec.length>90)rec.shift();const k=Math.min(1,dt*18),age=Math.min(.15,(performance.now()-at)/1000+.05);
  [me,bot,...extra,ball].forEach((o,i)=>{const s=target[i];if(!s)return;const v=vel[i]||[0,0];o.x+=(s[0]+v[0]*age-o.x)*k;o.y+=(s[1]+v[1]*age-o.y)*k;o.ang=s[2];
-  if(o===gi()&&!(o.dead>0)&&Math.hypot(jx,jy)>.15){const paso=(turbo?480:330)*dt*k;o.x+=jx*paso;o.y+=jy*paso;o.ang=Math.atan2(jy,jx)}})};
-function apply(s){if(!s||s.ts<=pts)return;if(!s.run){if(playing){playing=false;run=false;$('exit').hidden=$('pause').hidden=true;$('msg').textContent='Terminó el partido: '+s.a+' a '+s.b;show('opts')}return}
- if(!playing){if(first===null){first=s.ts;return}if(s.ts===first)return;playing=true;mode=s.mode;cfg={n:s.n,lv:s.lv,time:90};start(s.lv);count=0}
+  if(o===gi()&&!(o.dead>0)&&Math.hypot(jx,jy)>.15){const paso=(turbo?480:330)*.15*k;o.x+=jx*paso;o.y+=jy*paso;o.ang=Math.atan2(jy,jx)}})};
+function apply(s){if(!s||s.ts<=pts)return;if(!s.run){if(playing){playing=false;run=false;rep=null;window.INV=false;$('exit').hidden=$('pause').hidden=true;$('msg').textContent='Terminó el partido: '+s.a+' a '+s.b;show('opts')}return}
+ if(!playing){if(first===null){first=s.ts;return}if(s.ts===first)return;playing=true;window.INV=true;rep=null;mode=s.mode;cfg={n:s.n,lv:s.lv,time:90};start(s.lv);count=0}
  [me,bot,...extra].forEach((o,i)=>{const d=s.cars[i];if(d){o.c=d[3];o.s=d[4];o.dead=d[5];o.n=d[6]}});
  const nt=s.cars.concat([s.ball]),gap=(s.ts-pts)/1000;
- vel=nt.map((c,i)=>{const q=target&&target[i];return q&&gap>0&&gap<.5&&Math.hypot(c[0]-q[0],c[1]-q[1])<90?[(c[0]-q[0])/gap,(c[1]-q[1])/gap]:[0,0]});pts=s.ts;at=performance.now();target=nt;time=s.time;a=s.a;b=s.b;golden=s.golden;score()}
+ vel=nt.map((c,i)=>{const q=target&&target[i];return q&&gap>0&&gap<.5&&Math.hypot(c[0]-q[0],c[1]-q[1])<90?[(c[0]-q[0])/gap,(c[1]-q[1])/gap]:[0,0]});pts=s.ts;at=performance.now();target=nt;if((s.a>a||s.b>b)&&rec.length){const mio=s.a>a;rep={gx:ball.x,gy:mio?10:H-10,c:mio?'#4ade80':'#c084fc',f:rec.slice(),i:-36,text:'¡Gol!',kmh:Math.round(Math.hypot(...(vel[vel.length-1]||[0,0]))*.14)}}
+ time=s.time;a=s.a;b=s.b;golden=s.golden;score()}
 const setupF=setup;setup=()=>{setupF();const N=window.NET&&NET();if(N&&N.party===N.uid&&N.other&&window.FRIEND){gi().n=window.FRIEND;if(!extra.length)$('rn').textContent=window.FRIEND}};
 document.addEventListener('click',e=>{const N=window.NET&&NET();if(N&&N.party&&N.party!==N.uid&&e.target.closest('#play')){e.stopPropagation();e.preventDefault();alert('Estás en un grupo: esperá a que el dueño empiece el partido y vas a entrar solo.')}},true);
 // conexión directa entre los dos celus (WebRTC); Firebase queda de respaldo
@@ -652,16 +655,43 @@ async function atender(N,o){corta();const c=pc=nueva();offer=o;c.ondatachannel=e
  answer={type:'answer',sdp:c.localDescription.sdp,id:o.id};N.r(`status/${N.uid}/in`).set({x:0,y:0,t:false,answer}).catch(fail)}
 setInterval(()=>{const N=window.NET&&NET();const key=N&&N.party&&N.other?N.party+'/'+N.other:'';
  if(key!==sub){sub=key;corta();pts=0;offs.forEach(f=>f());offs=[];input={x:0,y:0,t:false};sent=false;first=null;window.FRIEND='';if(key&&N.party===N.uid)N.r(`users/${N.other}/name`).once('value').then(v=>window.FRIEND=v.val()||'').catch(fail);
-  if(playing){playing=false;leave()}
+  window.INV=false;if(playing){playing=false;leave()}
   if(key){const host=N.party===N.uid,q=N.r(host?`status/${N.other}/in`:`parties/${N.party}/game`),h=s=>{const v=s.val();if(host){if(v&&v.answer&&offer&&v.answer.id===offer.id&&pc&&pc.signalingState==='have-local-offer')pc.setRemoteDescription(v.answer).catch(()=>{});if(!directa())input=v||{x:0,y:0,t:false}}else{if(v&&v.offer&&(!offer||offer.sdp!==v.offer.sdp))atender(N,v.offer).catch(()=>{});apply(v)}};q.on('value',h,fail);offs=[()=>q.off('value',h)];if(host)llamar(N).catch(()=>{})}}
  if(!key)return;
  tick++;tag.textContent=abierto()?'⚡ Conexión directa':'☁️ Conexión por Firebase ('+(!offer?'sin oferta':!(pc&&pc.remoteDescription)&&N.party===N.uid?'sin respuesta':pc?pc.iceConnectionState:'-')+')';
- if(N.party!==N.uid){if(playing&&!run){playing=false}if(playing){const m={x:jx,y:jy,t:!!turbo};if(abierto())dc.send(JSON.stringify(m));if(!directa()&&tick&1)N.r(`status/${N.uid}/in`).set(answer?{...m,answer}:m).catch(fail)}return}
+ if(N.party!==N.uid){if(playing&&!run){playing=false;window.INV=false}if(playing){const m={x:jx,y:jy,t:!!turbo};if(abierto())dc.send(JSON.stringify(m));if(!directa()&&tick&1)N.r(`status/${N.uid}/in`).set(answer?{...m,answer}:m).catch(fail)}return}
  const on=run&&!solo;if(!on&&!sent)return;sent=on;
  const estado={run:on,ts:Date.now(),mode,n:extra.length/2+1|0,lv:lvl||0,time:time||0,a:a||0,b:b||0,golden:!!golden,
   cars:on?[me,bot,...extra].map(o=>[Math.round(o.x),Math.round(o.y),+o.ang.toFixed(2),o.c,o.s||0,o.dead>0?o.dead:0,o.n||'']):[],ball:on?[Math.round(ball.x),Math.round(ball.y),0]:[]};
  if(abierto())dc.send(JSON.stringify(estado));if(on&&(directa()||!(tick&1)))return;
  N.r(`parties/${N.uid}/game`).set(offer?{...estado,offer}:estado).catch(fail)},33);
+})();
+</script>
+<script>
+// 1v1 entre jugadores reales; si no aparece nadie en 10 s, juega contra bot
+(()=>{
+const bots=search;let turno=0;
+const dormir=ms=>new Promise(ok=>setTimeout(ok,ms));
+$('mcancel').addEventListener('click',()=>turno++);
+search=async()=>{const N=window.NET&&NET();if(!N||!N.uid||N.party||mode===3||fever||!registered)return bots();
+ const yo=N.uid,r=N.r,mi=++turno,cola=r('matchmaking/z'+new Date().getTimezoneOffset());
+ const borrar=async()=>{await r('parties/'+yo).remove();await r('userParty/'+yo).remove()};
+ stopSearch();go('match');$('mtxt').textContent='Buscando jugadores reales…';$('mine').replaceChildren();$('foes').replaceChildren();
+ try{
+  await r(`parties/${yo}/members/${yo}`).set(true);
+  let rival='';
+  await cola.transaction(v=>{if(v&&v.uid!==yo&&Date.now()-v.ts<12000){rival=v.uid;return null}rival='';return{uid:yo,ts:Date.now()}});
+  if(mi!==turno){await borrar();return}
+  if(rival){await borrar();await r(`parties/${rival}/members/${yo}`).set(true);await r('userParty/'+yo).set(rival);$('mtxt').textContent='¡Rival encontrado! Entrando…';return}
+  await r('userParty/'+yo).set(yo);
+  for(let i=0;i<40&&mi===turno&&!NET().other;i++)await dormir(250);
+  await cola.transaction(v=>v&&v.uid===yo?null:v);
+  if(mi!==turno)return borrar();
+  if(!NET().other){await borrar();await dormir(300);return bots()}
+  await dormir(800);cfg=null;kind='match';mode=0;start(level);
+  const fin=setInterval(()=>{if(run)return;clearInterval(fin);setTimeout(borrar,2500)},500);
+ }catch(e){alert('No se pudo buscar jugadores: '+e.message);borrar().catch(()=>{});bots()}
+};
 })();
 </script>
 </body>
