@@ -658,7 +658,7 @@ function car(u){const c=el('canvas');c.width=90;c.height=54;const x=c.getContext
  const d=el('span');d.style.cssText='display:inline-block;margin:4px';d.append(c,el('br'),el('small',u.name||pname));return d}
 async function draw(){const ids=party?Object.keys(members):[me];
  const us=await Promise.all(ids.map(async id=>id===me?{...mine(),name:pname}:await get('users/'+id)||{}));
- const cars=el('div');cars.append(...us.map(car));box.replaceChildren(cars);if(!party||ids.length<2)return;
+ const cars=el('div');cars.id='autos';cars.append(...us.map(car));box.replaceChildren(cars);if(!party||ids.length<2)return;
  const log=el('div'),i=el('input');log.id='log';i.maxLength=120;i.placeholder='Mensaje';
  const send=()=>{if(i.value.trim()){r(`parties/${party}/chat`).push({n:claimed,u:me,t:i.value.trim()});i.value=''}};
  i.onkeydown=e=>{e.stopPropagation();if(e.key==='Enter')send()};
@@ -900,5 +900,17 @@ new MutationObserver(l=>l.forEach(m=>{if(m.type==='characterData')walk(m.target)
 for(const f of['alert','confirm']){const o=window[f].bind(window);window[f]=t=>o(T(t))}
 const P=CanvasRenderingContext2D.prototype,ft=P.fillText;P.fillText=function(t,...a){return ft.call(this,T(t),...a)};document.documentElement.lang='en'})();
 </script>
+<style>
+body #soc:not([hidden]){flex-direction:column;flex-wrap:nowrap;justify-content:safe center;align-items:center;gap:10px}
+body #soc>*{flex-shrink:0;width:100%;max-width:330px;box-sizing:border-box;margin:0}
+body #soc>br{display:none}
+body #soc>div:not(.card),body #soc>div:not(.card) div:not(.pg):not(.pav){display:flex;flex-direction:column;align-items:stretch;gap:8px}
+body #soc>div:not(.card)>div{padding:12px;border-radius:14px;background:#ffffff14}
+</style>
+<style>
+#gbox{background:none!important;border:0!important;box-shadow:none!important}
+#gbox #autos{flex-direction:row;justify-content:center;align-items:flex-end;gap:20px;padding:0;background:none}
+#gbox #autos canvas{width:120px;max-width:38vw;height:auto;display:block;margin:0 auto}
+</style>
 </body>
 </html>
